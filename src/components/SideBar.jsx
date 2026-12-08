@@ -4,7 +4,7 @@ function SideBar() {
     <aside className="sidebar">
       <div className="brand">
         <div className="brand-icon">C</div>
-        <h2>کانتکتلی</h2>
+        <h2>Contactly</h2>
       </div>
 
       <p className="menu-title">منوی اصلی</p>
