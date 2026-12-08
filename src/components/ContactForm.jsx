@@ -15,10 +15,13 @@ function ContactForm({ contact, onSave, onClose }) {
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    setFormData({
-      ...formData,
-      [name]: value,
-    });
+    const nextValue = name === "phone"
+      ? value.replace(/[۰-۹٠-٩]/g, (digit) =>
+          String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(digit) % 10),
+        )
+      : value;
+
+    setFormData((previous) => ({ ...previous, [name]: nextValue }));
 
     setErrors({
       ...errors,
@@ -43,11 +46,11 @@ function ContactForm({ contact, onSave, onClose }) {
       newErrors.email = "ایمیل معتبر نیست.";
     }
 
-    const phone = formData.phone;
+    const phone = formData.phone.trim();
 
     if (phone === "") {
       newErrors.phone = "شماره تماس را وارد کنید.";
-    } else if (phone.length !== 11 || !phone.startsWith("09")) {
+    } else if (!/^09[0-9]{9}$/.test(phone)) {
       newErrors.phone = "شماره باید ۱۱ رقم و با 09 شروع شود.";
     }
 
@@ -62,7 +65,12 @@ function ContactForm({ contact, onSave, onClose }) {
     if (validate()) {
       onSave({
         ...contact,
-        ...formData,
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+        company: formData.company.trim(),
+        category: formData.category,
       });
     }
   };
@@ -76,7 +84,7 @@ function ContactForm({ contact, onSave, onClose }) {
             <p>اطلاعات مخاطب را وارد کنید.</p>
           </div>
 
-          <button className="close-btn" onClick={onClose}>
+          <button type="button" className="close-btn" aria-label="بستن فرم" onClick={onClose}>
             ×
           </button>
         </div>
@@ -84,8 +92,9 @@ function ContactForm({ contact, onSave, onClose }) {
         <form onSubmit={handleSubmit}>
           <div className="form-grid">
             <div className="form-group">
-              <label>نام *</label>
+              <label htmlFor="contact-firstName">نام *</label>
               <input
+                id="contact-firstName"
                 name="firstName"
                 value={formData.firstName}
                 onChange={handleChange}
@@ -97,8 +106,9 @@ function ContactForm({ contact, onSave, onClose }) {
             </div>
 
             <div className="form-group">
-              <label>نام خانوادگی *</label>
+              <label htmlFor="contact-lastName">نام خانوادگی *</label>
               <input
+                id="contact-lastName"
                 name="lastName"
                 value={formData.lastName}
                 onChange={handleChange}
@@ -110,8 +120,9 @@ function ContactForm({ contact, onSave, onClose }) {
             </div>
 
             <div className="form-group full">
-              <label>ایمیل *</label>
+              <label htmlFor="contact-email">ایمیل *</label>
               <input
+                id="contact-email"
                 name="email"
                 type="email"
                 value={formData.email}
@@ -122,8 +133,9 @@ function ContactForm({ contact, onSave, onClose }) {
             </div>
 
             <div className="form-group full">
-              <label>شماره تماس *</label>
+              <label htmlFor="contact-phone">شماره تماس *</label>
               <input
+                id="contact-phone"
                 name="phone"
                 type="tel"
                 value={formData.phone}
@@ -135,8 +147,9 @@ function ContactForm({ contact, onSave, onClose }) {
             </div>
 
             <div className="form-group full">
-              <label>نام شرکت</label>
+              <label htmlFor="contact-company">نام شرکت</label>
               <input
+                id="contact-company"
                 name="company"
                 value={formData.company}
                 onChange={handleChange}
@@ -145,8 +158,9 @@ function ContactForm({ contact, onSave, onClose }) {
             </div>
 
             <div className="form-group full">
-              <label>گروه مخاطب *</label>
+              <label htmlFor="contact-category">گروه مخاطب *</label>
               <select
+                id="contact-category"
                 name="category"
                 value={formData.category}
                 onChange={handleChange}

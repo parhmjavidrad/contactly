@@ -13,6 +13,7 @@ function ContactItem({
       <div className="contact-info">
         <input
           type="checkbox"
+          aria-label={`انتخاب ${fullName}`}
           checked={isSelected}
           onChange={() => onSelect(contact.id)}
         />

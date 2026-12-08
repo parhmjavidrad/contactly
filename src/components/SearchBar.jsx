@@ -5,14 +5,17 @@ function SearchBar({ search, setSearch }) {
       <span className="search-icon">⌕</span>
 
       <input
-        type="text"
-        placeholder="جستجو بر اساس نام، نام خانوادگی یا ایمیل..."
+        type="search"
+        aria-label="جست‌وجوی مخاطبان"
+        placeholder="جست‌وجو با نام، نام خانوادگی، ایمیل یا شماره تماس…"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
 
       {search && (
         <button
+          type="button"
+          aria-label="پاک کردن جست‌وجو"
           className="clear-search"
           onClick={() => setSearch("")}
         >

@@ -1,16 +1,25 @@
-# React + Vite
+# کانتکتلی | مدیریت مخاطبان
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+نسخهٔ هفتهٔ ۱۷ پروژهٔ دورهٔ React بوت‌استارت. مخاطبان در مرورگر ذخیره می‌شوند و پس از بارگذاری دوبارهٔ صفحه در دسترس‌اند.
 
-Currently, two official plugins are available:
+## اجرا
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
+## امکانات
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- افزودن، ویرایش و حذف مخاطبان با پنجرهٔ تأیید
+- جست‌وجو بر اساس نام، نام خانوادگی، ایمیل و شمارهٔ تماس
+- انتخاب تکی، انتخاب همهٔ نتایج قابل مشاهده و حذف گروهی
+- نمایش آمار و اعتبارسنجی فرم فارسی
 
-## Expanding the ESLint configuration
+## مرور کد
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+۱. در `src/context/ContactsProvider.jsx`، آرایهٔ مخاطبان هنگام راه‌اندازی از مرورگر خوانده می‌شود و بعد از هر تغییر ذخیره می‌شود.
+۲. در `src/context/contactsReducer.js`، هر اکشن وضعیت مخاطبان یا انتخاب‌ها را تغییر می‌دهد.
+۳. در `src/data/contactsStorage.js`، دادهٔ JSON خوانده و نوشته می‌شود. در اولین اجرا یا هنگام خواندن دادهٔ نامعتبر، نمونه‌مخاطبان اولیه در دسترس‌اند. فهرست خالی هم یک مقدار ذخیره‌شدهٔ معتبر است.
+
+داده‌ها به مرورگر و آدرس اجرای برنامه وابسته‌اند. برای بررسی، یک مخاطب اضافه کن، صفحه را رفرش کن، سپس مخاطب را ویرایش و حذف کن و هر تغییر را بعد از رفرش دوباره ببین.
