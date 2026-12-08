@@ -1,36 +1,43 @@
-import { useEffect, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import initialContacts from "../data/contacts";
 import { loadContacts, saveContacts } from "../data/contactsStorage";
 import { ContactsContext } from "./contactsContext";
+import contactsReducer from "./contactsReducer";
+
+const colors = ["#8174E8", "#E58AA9", "#45AFA0", "#E6A44D", "#5795D8", "#C27BC5"];
 
 export default function ContactsProvider({ children }) {
-  const [contacts, setContacts] = useState(() => loadContacts(initialContacts));
+  const [contacts, dispatch] = useReducer(contactsReducer, initialContacts, loadContacts);
   const [selectedContacts, setSelectedContacts] = useState([]);
 
   useEffect(() => {
     saveContacts(contacts);
   }, [contacts]);
 
-  function addContact(contact) {
-    setContacts((previous) => [...previous, contact]);
+  function addContact(data) {
+    const contact = {
+      ...data,
+      id: globalThis.crypto?.randomUUID?.() ?? Date.now(),
+      color: colors[Math.floor(Math.random() * colors.length)],
+    };
+
+    dispatch({ type: "ADD", contact });
   }
 
   function editContact(id, data) {
-    setContacts((previous) =>
-      previous.map((contact) =>
-        contact.id === id ? { ...contact, ...data, id, color: contact.color } : contact,
-      ),
-    );
+    dispatch({ type: "EDIT", id, data });
   }
 
   function deleteContacts(ids) {
-    setContacts((previous) => previous.filter((contact) => !ids.includes(contact.id)));
+    dispatch({ type: "DELETE", ids });
     setSelectedContacts((previous) => previous.filter((id) => !ids.includes(id)));
   }
 
   function toggleContact(id) {
     setSelectedContacts((previous) =>
-      previous.includes(id) ? previous.filter((selectedId) => selectedId !== id) : [...previous, id],
+      previous.includes(id)
+        ? previous.filter((selectedId) => selectedId !== id)
+        : [...previous, id],
     );
   }
 
@@ -46,7 +53,15 @@ export default function ContactsProvider({ children }) {
 
   return (
     <ContactsContext.Provider
-      value={{ contacts, selectedContacts, addContact, editContact, deleteContacts, toggleContact, toggleVisibleContacts }}
+      value={{
+        contacts,
+        selectedContacts,
+        addContact,
+        editContact,
+        deleteContacts,
+        toggleContact,
+        toggleVisibleContacts,
+      }}
     >
       {children}
     </ContactsContext.Provider>

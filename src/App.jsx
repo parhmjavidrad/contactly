@@ -13,13 +13,11 @@ import SideBar from "./components/SideBar";
 import "./App.css";
 import ContactList from "./components/ContactsList";
 
-const colors = ["#8174E8", "#E58AA9", "#45AFA0", "#E6A44D", "#5795D8", "#C27BC5"];
-
 function App() {
   const { contacts, selectedContacts, addContact, editContact, deleteContacts } = useContacts();
   const [search, setSearch] = useState("");
-  const [showForm, setShowForm] = useState(false);
-  const [editingContact, setEditingContact] = useState(null);
+  const [form, setForm] = useState(null);
+  const editingContact = form?.contact;
   const [confirmation, setConfirmation] = useState(null);
 
   const searchText = search.toLowerCase().trim();
@@ -30,18 +28,15 @@ function App() {
   );
 
   function handleAdd() {
-    setEditingContact(null);
-    setShowForm(true);
+    setForm({ contact: null });
   }
 
   function handleEdit(contact) {
-    setEditingContact(contact);
-    setShowForm(true);
+    setForm({ contact });
   }
 
   function closeForm() {
-    setShowForm(false);
-    setEditingContact(null);
+    setForm(null);
   }
 
   function handleSave(data) {
@@ -52,11 +47,7 @@ function App() {
         if (editingContact) {
           editContact(editingContact.id, data);
         } else {
-          addContact({
-            ...data,
-            id: globalThis.crypto?.randomUUID?.() ?? Date.now(),
-            color: colors[Math.floor(Math.random() * colors.length)],
-          });
+          addContact(data);
         }
         closeForm();
       },
@@ -125,8 +116,7 @@ function App() {
         </footer>
       </main>
 
-
-      {showForm && (
+      {form && (
         <ContactForm
           key={editingContact?.id ?? "new"}
           contact={editingContact}
