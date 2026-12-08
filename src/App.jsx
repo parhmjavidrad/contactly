@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import initialContacts from "./data/contacts";
+import { useContacts } from "./context/contactsContext";
 
 import Header from "./components/Header";
 import Stats from "./components/Stats";
@@ -13,140 +13,93 @@ import SideBar from "./components/SideBar";
 import "./App.css";
 import ContactList from "./components/ContactsList";
 
+const colors = ["#8174E8", "#E58AA9", "#45AFA0", "#E6A44D", "#5795D8", "#C27BC5"];
+
 function App() {
-  const [contacts, setContacts] = useState(initialContacts);
-
+  const { contacts, selectedContacts, dispatch } = useContacts();
   const [search, setSearch] = useState("");
-
-  const [selectedContacts, setSelectedContacts] = useState([]);
-
   const [showForm, setShowForm] = useState(false);
-
   const [editingContact, setEditingContact] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
 
-  const [showModal, setShowModal] = useState(false);
+  const searchText = search.toLowerCase().trim();
+  const filteredContacts = contacts.filter((contact) =>
+    [contact.firstName, contact.lastName, contact.email, contact.phone].some(
+      (value) => (value ?? "").toLowerCase().includes(searchText),
+    ),
+  );
 
-  const [deleteType, setDeleteType] = useState("");
-
-  const [targetContact, setTargetContact] = useState(null);
-
-  const [pendingContact, setPendingContact] = useState(null);
-
-  // جستجوی مخاطبین
-  const filteredContacts = contacts.filter((contact) => {
-    const searchText = search.toLowerCase().trim();
-
-    return (
-      contact.firstName.toLowerCase().includes(searchText) ||
-      contact.lastName.toLowerCase().includes(searchText) ||
-      contact.email.toLowerCase().includes(searchText)
-    );
-  });
-
-  const handleAdd = () => {
+  function handleAdd() {
     setEditingContact(null);
     setShowForm(true);
-  };
+  }
 
-  const handleEdit = (contact) => {
+  function handleEdit(contact) {
     setEditingContact(contact);
     setShowForm(true);
-  };
-
-  const handleSave = (data) => {
-    setPendingContact(data);
-    setDeleteType("save");
-    setShowModal(true);
-  
-  };
-
-  const handleDelete = (contact) => {
-    setTargetContact(contact);
-    setDeleteType("single");
-    setShowModal(true);
-  };
-
-  const handleBulkDelete = () => {
-    if (selectedContacts.length === 0) return;
-
-    setDeleteType("multiple");
-    setShowModal(true);
-  };
-
-const confirmDelete = () => {
-  if (deleteType === "single") {
-    setContacts(
-      contacts.filter((contact) => contact.id !== targetContact.id)
-    );
-
-    setSelectedContacts(
-      selectedContacts.filter((id) => id !== targetContact.id)
-    );
   }
 
-  if (deleteType === "multiple") {
-    setContacts(
-      contacts.filter((contact) => !selectedContacts.includes(contact.id))
-    );
-
-    setSelectedContacts([]);
-  }
-
-  if (deleteType === "save") {
-    if (editingContact) {
-      setContacts(
-        contacts.map((contact) =>
-          contact.id === editingContact.id
-            ? {
-                ...pendingContact,
-                id: editingContact.id,
-                color: editingContact.color
-              }
-            : contact
-        )
-      );
-    } else {
-      const colors = [
-        "#8174E8",
-        "#E58AA9",
-        "#45AFA0",
-        "#E6A44D",
-        "#5795D8",
-        "#C27BC5"
-      ];
-
-      const newContact = {
-        ...pendingContact,
-        id: Date.now(),
-        color: colors[Math.floor(Math.random() * colors.length)]
-      };
-
-      setContacts([...contacts, newContact]);
-    }
-
+  function closeForm() {
     setShowForm(false);
     setEditingContact(null);
-    setPendingContact(null);
   }
 
-  setShowModal(false);
-  setTargetContact(null);
-  setDeleteType("");
-};
-
-
-const cancelDelete = () => {
-  setShowModal(false);
-  setTargetContact(null);
-
-  if (deleteType === "save") {
-    setPendingContact(null);
+  function handleSave(data) {
+    setConfirmation({ type: "save", data, id: editingContact?.id });
   }
 
-  setDeleteType("");
-};
+  function handleDelete(contact) {
+    setConfirmation({ type: "single", contact });
+  }
 
+  function handleBulkDelete() {
+    if (selectedContacts.length === 0) return;
+    setConfirmation({ type: "multiple", ids: selectedContacts });
+  }
 
+  function confirmAction() {
+    if (!confirmation) return;
+
+    if (confirmation.type === "save") {
+      if (confirmation.id != null) {
+        dispatch({
+          type: "contact/edited",
+          id: confirmation.id,
+          data: confirmation.data,
+        });
+      } else {
+        dispatch({
+          type: "contact/added",
+          contact: {
+            ...confirmation.data,
+            id: globalThis.crypto?.randomUUID?.() ?? Date.now(),
+            color: colors[Math.floor(Math.random() * colors.length)],
+          },
+        });
+      }
+      closeForm();
+    } else {
+      const ids =
+        confirmation.type === "single" ? [confirmation.contact.id] : confirmation.ids;
+      dispatch({ type: "contacts/deleted", ids });
+      if (ids.includes(editingContact?.id)) closeForm();
+    }
+
+    setConfirmation(null);
+  }
+
+  let confirmationMessage;
+  if (confirmation?.type === "single") {
+    const { firstName, lastName } = confirmation.contact;
+    confirmationMessage = `آیا از حذف مخاطب ${firstName} ${lastName} مطمئن هستید؟`;
+  } else if (confirmation?.type === "multiple") {
+    confirmationMessage = `آیا از حذف ${confirmation.ids.length} مخاطب انتخاب‌شده مطمئن هستید؟`;
+  } else if (confirmation?.type === "save") {
+    confirmationMessage =
+      confirmation.id != null
+        ? "آیا از ذخیره تغییرات مخاطب اطمینان دارید؟"
+        : "آیا اطلاعات مخاطب جدید را تأیید می‌کنید؟";
+  }
 
   return (
     <div className="app-container">
@@ -155,7 +108,7 @@ const cancelDelete = () => {
       <main className="main-content">
         <Header onAdd={handleAdd} />
 
-        <Stats contacts={contacts} selectedCount={selectedContacts.length} />
+        <Stats />
 
         <section className="contacts-section">
           <div className="section-top">
@@ -177,8 +130,6 @@ const cancelDelete = () => {
           {filteredContacts.length > 0 ? (
             <ContactList
               contacts={filteredContacts}
-              selectedContacts={selectedContacts}
-              setSelectedContacts={setSelectedContacts}
               onEdit={handleEdit}
               onDelete={handleDelete}
             />
@@ -195,32 +146,22 @@ const cancelDelete = () => {
 
 
       {showForm && (
-  <ContactForm
-    contact={editingContact}
-    onSave={handleSave}
-    onClose={() => {
-      setShowForm(false);
-      setEditingContact(null);
-    }}
-  />
-)}
+        <ContactForm
+          key={editingContact?.id ?? "new"}
+          contact={editingContact}
+          onSave={handleSave}
+          onClose={closeForm}
+        />
+      )}
 
-      {showModal && (
+      {confirmation && (
         <Modal
-          message={
-            deleteType === "single"
-              ? `آیا از حذف مخاطب ${targetContact.firstName} ${targetContact.lastName} مطمئن هستید؟`
-              : deleteType === "multiple"
-                ? `آیا از حذف ${selectedContacts.length} مخاطب انتخاب‌شده مطمئن هستید؟`
-                : editingContact
-                  ? "آیا از ذخیره تغییرات مخاطب اطمینان دارید؟"
-                  : "آیا اطلاعات مخاطب جدید را تأیید می‌کنید؟"
-          }
+          message={confirmationMessage}
           confirmText={
-            deleteType === "save" ? "بله، تأیید و ذخیره" : "بله، حذف شود"
+            confirmation.type === "save" ? "بله، تأیید و ذخیره" : "بله، حذف شود"
           }
-          onConfirm={confirmDelete}
-          onCancel={cancelDelete}
+          onConfirm={confirmAction}
+          onCancel={() => setConfirmation(null)}
         />
       )}
     </div>

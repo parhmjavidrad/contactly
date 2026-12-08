@@ -1,4 +1,7 @@
-function Stats({ contacts, selectedCount }) {
+import { useContacts } from "../context/contactsContext";
+
+function Stats() {
+  const { contacts, selectedContacts } = useContacts();
   const workContacts = contacts.filter(
     (contact) => contact.category === "کاری",
   ).length;
@@ -37,7 +40,7 @@ function Stats({ contacts, selectedCount }) {
         <div className="stat-icon pink">✓</div>
         <div>
           <p>انتخاب شده</p>
-          <h2>{selectedCount}</h2>
+          <h2>{selectedContacts.length}</h2>
         </div>
       </div>
     </div>

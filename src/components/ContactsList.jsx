@@ -1,30 +1,14 @@
-
 import ContactItem from "./ContactItem";
+import { useContacts } from "../context/contactsContext";
 
-function ContactList({
-  contacts,
-  selectedContacts,
-  setSelectedContacts,
-  onEdit,
-  onDelete
-}) {
-  const selectAll = () => {
-    if (selectedContacts.length === contacts.length) {
-      setSelectedContacts([]);
-    } else {
-      setSelectedContacts(contacts.map((contact) => contact.id));
-    }
-  };
+function ContactList({ contacts, onEdit, onDelete }) {
+  const { selectedContacts, dispatch } = useContacts();
+  const visibleIds = contacts.map((contact) => contact.id);
+  const allVisibleSelected =
+    visibleIds.length > 0 && visibleIds.every((id) => selectedContacts.includes(id));
 
-  const handleSelect = (id) => {
-    if (selectedContacts.includes(id)) {
-      setSelectedContacts(
-        selectedContacts.filter((item) => item !== id)
-      );
-    } else {
-      setSelectedContacts([...selectedContacts, id]);
-    }
-  };
+  const selectAll = () => dispatch({ type: "selection/visibleToggled", ids: visibleIds });
+  const handleSelect = (id) => dispatch({ type: "selection/toggled", id });
 
   return (
     <div className="contact-list">
@@ -32,12 +16,8 @@ function ContactList({
         <div className="contact-info">
           <input
             type="checkbox"
-            checked={
-              contacts.length > 0 &&
-              contacts.every((contact) =>
-                selectedContacts.includes(contact.id)
-              )
-            }
+            aria-label="انتخاب همهٔ مخاطبین قابل مشاهده"
+            checked={allVisibleSelected}
             onChange={selectAll}
           />
           <strong>نام مخاطب</strong>
