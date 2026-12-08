@@ -16,7 +16,7 @@ import ContactList from "./components/ContactsList";
 const colors = ["#8174E8", "#E58AA9", "#45AFA0", "#E6A44D", "#5795D8", "#C27BC5"];
 
 function App() {
-  const { contacts, selectedContacts, dispatch } = useContacts();
+  const { contacts, selectedContacts, addContact, editContact, deleteContacts } = useContacts();
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingContact, setEditingContact] = useState(null);
@@ -45,60 +45,41 @@ function App() {
   }
 
   function handleSave(data) {
-    setConfirmation({ type: "save", data, id: editingContact?.id });
+    setConfirmation({
+      message: editingContact ? "تغییرات مخاطب ذخیره شود؟" : "مخاطب جدید ذخیره شود؟",
+      buttonText: "تأیید و ذخیره",
+      onConfirm: () => {
+        if (editingContact) {
+          editContact(editingContact.id, data);
+        } else {
+          addContact({
+            ...data,
+            id: globalThis.crypto?.randomUUID?.() ?? Date.now(),
+            color: colors[Math.floor(Math.random() * colors.length)],
+          });
+        }
+        closeForm();
+      },
+    });
+  }
+
+  function askToDelete(ids, message) {
+    setConfirmation({
+      message,
+      buttonText: "حذف شود",
+      onConfirm: () => {
+        deleteContacts(ids);
+        if (ids.includes(editingContact?.id)) closeForm();
+      },
+    });
   }
 
   function handleDelete(contact) {
-    setConfirmation({ type: "single", contact });
+    askToDelete([contact.id], `مخاطب ${contact.firstName} ${contact.lastName} حذف شود؟`);
   }
 
   function handleBulkDelete() {
-    if (selectedContacts.length === 0) return;
-    setConfirmation({ type: "multiple", ids: selectedContacts });
-  }
-
-  function confirmAction() {
-    if (!confirmation) return;
-
-    if (confirmation.type === "save") {
-      if (confirmation.id != null) {
-        dispatch({
-          type: "contact/edited",
-          id: confirmation.id,
-          data: confirmation.data,
-        });
-      } else {
-        dispatch({
-          type: "contact/added",
-          contact: {
-            ...confirmation.data,
-            id: globalThis.crypto?.randomUUID?.() ?? Date.now(),
-            color: colors[Math.floor(Math.random() * colors.length)],
-          },
-        });
-      }
-      closeForm();
-    } else {
-      const ids =
-        confirmation.type === "single" ? [confirmation.contact.id] : confirmation.ids;
-      dispatch({ type: "contacts/deleted", ids });
-      if (ids.includes(editingContact?.id)) closeForm();
-    }
-
-    setConfirmation(null);
-  }
-
-  let confirmationMessage;
-  if (confirmation?.type === "single") {
-    const { firstName, lastName } = confirmation.contact;
-    confirmationMessage = `آیا از حذف مخاطب ${firstName} ${lastName} مطمئن هستید؟`;
-  } else if (confirmation?.type === "multiple") {
-    confirmationMessage = `آیا از حذف ${confirmation.ids.length} مخاطب انتخاب‌شده مطمئن هستید؟`;
-  } else if (confirmation?.type === "save") {
-    confirmationMessage =
-      confirmation.id != null
-        ? "آیا از ذخیره تغییرات مخاطب اطمینان دارید؟"
-        : "آیا اطلاعات مخاطب جدید را تأیید می‌کنید؟";
+    askToDelete(selectedContacts, `${selectedContacts.length} مخاطب انتخاب‌شده حذف شوند؟`);
   }
 
   return (
@@ -156,11 +137,12 @@ function App() {
 
       {confirmation && (
         <Modal
-          message={confirmationMessage}
-          confirmText={
-            confirmation.type === "save" ? "بله، تأیید و ذخیره" : "بله، حذف شود"
-          }
-          onConfirm={confirmAction}
+          message={confirmation.message}
+          confirmText={confirmation.buttonText}
+          onConfirm={() => {
+            confirmation.onConfirm();
+            setConfirmation(null);
+          }}
           onCancel={() => setConfirmation(null)}
         />
       )}

@@ -2,13 +2,10 @@ import ContactItem from "./ContactItem";
 import { useContacts } from "../context/contactsContext";
 
 function ContactList({ contacts, onEdit, onDelete }) {
-  const { selectedContacts, dispatch } = useContacts();
+  const { selectedContacts, toggleContact, toggleVisibleContacts } = useContacts();
   const visibleIds = contacts.map((contact) => contact.id);
   const allVisibleSelected =
     visibleIds.length > 0 && visibleIds.every((id) => selectedContacts.includes(id));
-
-  const selectAll = () => dispatch({ type: "selection/visibleToggled", ids: visibleIds });
-  const handleSelect = (id) => dispatch({ type: "selection/toggled", id });
 
   return (
     <div className="contact-list">
@@ -18,7 +15,7 @@ function ContactList({ contacts, onEdit, onDelete }) {
             type="checkbox"
             aria-label="انتخاب همهٔ مخاطبین قابل مشاهده"
             checked={allVisibleSelected}
-            onChange={selectAll}
+            onChange={() => toggleVisibleContacts(visibleIds)}
           />
           <strong>نام مخاطب</strong>
         </div>
@@ -34,7 +31,7 @@ function ContactList({ contacts, onEdit, onDelete }) {
           key={contact.id}
           contact={contact}
           isSelected={selectedContacts.includes(contact.id)}
-          onSelect={handleSelect}
+          onSelect={toggleContact}
           onEdit={onEdit}
           onDelete={onDelete}
         />
