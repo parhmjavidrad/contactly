@@ -1,70 +1,33 @@
-import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
+
+import contactSchema from "../schemas/contactSchema";
+import FormInput from "./FormInput";
+import FormSelect from "./FormSelect";
 
 function ContactForm({ contact, onSave, onClose }) {
-  const [formData, setFormData] = useState({
-    firstName: contact?.firstName || "",
-    lastName: contact?.lastName || "",
-    email: contact?.email || "",
-    phone: contact?.phone || "",
-    company: contact?.company || "",
-    category: contact?.category || "کاری",
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
+    resolver: yupResolver(contactSchema),
+
+    defaultValues: {
+      firstName: contact?.firstName || "",
+      lastName: contact?.lastName || "",
+      email: contact?.email || "",
+      phone: contact?.phone || "",
+      company: contact?.company || "",
+      category: contact?.category || "کاری",
+    },
   });
 
-  const [errors, setErrors] = useState({});
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-
-    setFormData({
-      ...formData,
-      [name]: value,
+  const onSubmit = (data) => {
+    onSave({
+      ...contact,
+      ...data,
     });
-
-    setErrors({
-      ...errors,
-      [name]: "",
-    });
-  };
-
-  const validate = () => {
-    const newErrors = {};
-
-    if (formData.firstName.trim() === "") {
-      newErrors.firstName = "نام را وارد کنید.";
-    }
-
-    if (formData.lastName.trim() === "") {
-      newErrors.lastName = "نام خانوادگی را وارد کنید.";
-    }
-
-    if (formData.email.trim() === "") {
-      newErrors.email = "ایمیل را وارد کنید.";
-    } else if (!formData.email.includes("@") || !formData.email.includes(".")) {
-      newErrors.email = "ایمیل معتبر نیست.";
-    }
-
-    const phone = formData.phone;
-
-    if (phone === "") {
-      newErrors.phone = "شماره تماس را وارد کنید.";
-    } else if (phone.length !== 11 || !phone.startsWith("09")) {
-      newErrors.phone = "شماره باید ۱۱ رقم و با 09 شروع شود.";
-    }
-
-    setErrors(newErrors);
-
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    if (validate()) {
-      onSave({
-        ...contact,
-        ...formData,
-      });
-    }
   };
 
   return (
@@ -81,84 +44,62 @@ function ContactForm({ contact, onSave, onClose }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <div className="form-grid">
-            <div className="form-group">
-              <label>نام *</label>
-              <input
-                name="firstName"
-                value={formData.firstName}
-                onChange={handleChange}
-                placeholder="نام مخاطب"
-              />
-              {errors.firstName && (
-                <small className="error">{errors.firstName}</small>
-              )}
-            </div>
+            <FormInput
+              label="نام *"
+              name="firstName"
+              placeholder="نام مخاطب"
+              register={register}
+              error={errors.firstName}
+            />
 
-            <div className="form-group">
-              <label>نام خانوادگی *</label>
-              <input
-                name="lastName"
-                value={formData.lastName}
-                onChange={handleChange}
-                placeholder="نام خانوادگی"
-              />
-              {errors.lastName && (
-                <small className="error">{errors.lastName}</small>
-              )}
-            </div>
+            <FormInput
+              label="نام خانوادگی *"
+              name="lastName"
+              placeholder="نام خانوادگی"
+              register={register}
+              error={errors.lastName}
+            />
 
-            <div className="form-group full">
-              <label>ایمیل *</label>
-              <input
-                name="email"
-                type="email"
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="example@gmail.com"
-              />
-              {errors.email && <small className="error">{errors.email}</small>}
-            </div>
+            <FormInput
+              label="ایمیل *"
+              name="email"
+              type="email"
+              placeholder="example@gmail.com"
+              register={register}
+              error={errors.email}
+              full
+            />
 
-            <div className="form-group full">
-              <label>شماره تماس *</label>
-              <input
-                name="phone"
-                type="tel"
-                value={formData.phone}
-                onChange={handleChange}
-                placeholder="09123456789"
-                maxLength="11"
-              />
-              {errors.phone && <small className="error">{errors.phone}</small>}
-            </div>
+            <FormInput
+              label="شماره تماس *"
+              name="phone"
+              type="tel"
+              placeholder="09123456789"
+              maxLength={11}
+              register={register}
+              error={errors.phone}
+              full
+            />
 
-            <div className="form-group full">
-              <label>نام شرکت</label>
-              <input
-                name="company"
-                value={formData.company}
-                onChange={handleChange}
-                placeholder="نام شرکت یا محل فعالیت"
-              />
-            </div>
+            <FormInput
+              label="نام شرکت"
+              name="company"
+              placeholder="نام شرکت یا محل فعالیت"
+              register={register}
+              error={errors.company}
+              full
+            />
 
-            <div className="form-group full">
-              <label>گروه مخاطب *</label>
-              <select
-                name="category"
-                value={formData.category}
-                onChange={handleChange}
-              >
-                <option value="کاری">کاری</option>
-                <option value="دوستان">دوستان</option>
-                <option value="خانواده">خانواده</option>
-              </select>
-              {errors.category && (
-                <small className="error">{errors.category}</small>
-              )}
-            </div>
+            <FormSelect
+              label="گروه مخاطب *"
+              name="category"
+              options={["کاری", "دوستان", "خانواده"]}
+              register={register}
+              error={errors.category}
+              full
+            />
           </div>
 
           <div className="form-actions">
